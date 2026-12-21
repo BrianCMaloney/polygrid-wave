@@ -1,0 +1,9 @@
+PolyGrid (polygrid-wave)
+Copyright 2026 Brian Maloney / Maloney Tech LLC
+
+This product includes software and technical specifications developed as part
+of the PolyGrid open computational infrastructure project (Apache License 2.0).
+
+Mathematical lineage: Alternating Isotropic Vector Matrix (A-IVM) even/odd
+lattice partitioning. Released under Apache-2.0 to establish open, verifiable
+implementations and defensive prior art.

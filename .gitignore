@@ -1,0 +1,24 @@
+# Build outputs
+build/
+bin/
+*.o
+*.obj
+*.a
+*.so
+*.out
+
+# CUDA / Nsight profiling reports
+*.ncu-rep
+*.nsys-rep
+*.qdrep
+*.sqlite
+*.cubin
+*.ptx
+*.fatbin
+
+# Editors & OS metadata
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
