@@ -37,7 +37,7 @@ lean proofs/PolyGridProof.lean   # or: make proof
 
 ## Formal Proof (Core Lean 4)
 
-[`proofs/PolyGridProof.lean`](proofs/PolyGridProof.lean) machine-checks the core PolyGrid guarantees in self-contained **Core Lean 4** (zero `import` statements, zero Mathlib, zero Classical axioms, zero `sorry`):
+[`proofs/PolyGridProof.lean`](proofs/PolyGridProof.lean) machine-checks the core PolyGrid guarantees in self-contained **Core Lean 4** — standard Lean 4 core axioms only (zero imports, zero Mathlib, zero sorry, zero custom axioms):
 - **Zero-hole pack/unpack bijection:** `unpackX (packU x) y z (parity x y z) = x`, `packU (unpackX u y z p) = u`, and `parity (unpackX u y z p) y z = p`.
 - **Bounds, injectivity & memory safety:** `idxPacked_lt`, `idxPacked_inj`, and `interior_um_up_bounds` prove every packed interior neighbor offset stays within `[0, nz * ny * hx)`.
 - **FCC-12 & Axial-6 parity invariants:** `fcc12_same_parity` ($d^2 = 2$ stays in same sublattice) and `axial6_flip_parity` ($d^2 = 1$ flips sublattice $p \leftrightarrow 1 - p$).

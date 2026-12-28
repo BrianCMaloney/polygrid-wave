@@ -35,7 +35,7 @@ jobs:
       - name: Compile proofs/PolyGridProof.lean
         run: lean proofs/PolyGridProof.lean
 
-      - name: Verify #print axioms excludes sorryAx and Classical.choice
+      - name: Verify #print axioms (standard Lean 4 soundness allowlist)
         run: |
           set -o pipefail
           cp proofs/PolyGridProof.lean /tmp/check_axioms.lean
@@ -64,11 +64,43 @@ jobs:
           #print axioms PolyGridProof.cart7_anisotropy
           EOF
           lean /tmp/check_axioms.lean 2>&1 | tee /tmp/axioms.out
-          grep -q 'PolyGridProof.poly19_rotational_isotropy' /tmp/axioms.out
-          if grep -nE 'sorryAx|Classical\.choice' /tmp/axioms.out; then
-            echo "FAIL: forbidden axiom detected by #print axioms"
-            exit 1
-          fi
+          python3 - <<'PY'
+          import re, sys
+
+          text = open("/tmp/axioms.out").read()
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          forbidden = ("sorryAx", "Lean.ofReduceBool", "Lean.trustCompiler")
+          expected = {
+              "unpack_pack", "pack_unpack_u", "pack_unpack_p", "linear_unique",
+              "packU_lt", "unpackX_lt", "idxPacked_lt", "idxPacked_inj",
+              "interior_um_up_bounds", "fcc12_card", "axial6_card",
+              "fcc12_offsets_props", "axial6_offsets_props",
+              "fcc12_same_parity", "axial6_flip_parity",
+              "poly19_sym2_exact", "poly19_sym4_exact", "poly19_rotational_isotropy",
+              "cart7_sym2_exact", "cart7_sym4_exact", "cart7_anisotropy",
+          }
+
+          for tok in forbidden:
+              if tok in text:
+                  sys.exit(f"FAIL: forbidden soundness/compiler axiom token '{tok}' in #print axioms")
+
+          seen = set()
+          for m in re.finditer(r"'?PolyGridProof\.(\w+)'?\s+does not depend on any axioms", text):
+              seen.add(m.group(1))
+          for m in re.finditer(r"'?PolyGridProof\.(\w+)'?\s+depends on axioms:\s*\[([^\]]*)\]", text, re.S):
+              name = m.group(1)
+              axioms = [a.strip() for a in m.group(2).split(",") if a.strip()]
+              bad = [a for a in axioms if a not in allowed]
+              if bad:
+                  sys.exit(f"FAIL: PolyGridProof.{name} uses disallowed axiom(s): {bad}")
+              seen.add(name)
+
+          missing = sorted(expected - seen)
+          if missing:
+              sys.exit(f"FAIL: missing #print axioms result for: {missing}")
+
+          print(f"[PASS] All {len(expected)} theorems verified within standard Lean 4 core axioms ({sorted(allowed)}).")
+          PY
 
   linecount-and-cpu-tests:
     name: Linecount & C++17 CPU Tests

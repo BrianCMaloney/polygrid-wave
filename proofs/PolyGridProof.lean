@@ -1,6 +1,6 @@
 -- Core Lean 4 formal verification of PolyGrid coordinate bijection, bounds,
 -- FCC/axial parity invariants, 4th-order poly19 isotropy, and cart7 anisotropy.
--- Self-contained Core Lean 4: zero imports, zero Mathlib, zero Classical axioms.
+-- Standard Lean 4 core axioms only (zero imports, zero Mathlib, zero sorry, zero custom axioms).
 
 namespace PolyGridProof
 
