@@ -11,7 +11,7 @@ BIN_DIR   := bin
 BENCH_BIN := $(BIN_DIR)/polygrid_bench
 TEST_BIN  := $(BIN_DIR)/test_determinism
 
-.PHONY: all test bench ncu linecount clean
+.PHONY: all test bench ncu linecount proof clean
 
 all: test $(BENCH_BIN)
 
@@ -47,13 +47,16 @@ ncu: $(BENCH_BIN)
 	ncu --metrics lts__t_bytes.sum,lts__t_sector_hit_rate.pct,sm__warps_active.avg.pct_of_peak_sustained_active \
 	    ./$(BENCH_BIN) --quick
 
+proof:
+	lean proofs/PolyGridProof.lean
+
 linecount:
-	@wc -l include/*.hpp src/*.cpp src/*.cu
-	@err=0; for f in include/*.hpp src/*.cpp src/*.cu; do \
+	@wc -l include/*.hpp src/*.cpp src/*.cu proofs/*.lean
+	@err=0; for f in include/*.hpp src/*.cpp src/*.cu proofs/*.lean; do \
 	  c=$$(wc -l < "$$f"); \
 	  if [ "$$c" -gt 215 ]; then printf "FAIL: %s has %d lines (>215)\n" "$$f" "$$c"; err=1; fi; \
 	done; \
-	if [ "$$err" -eq 0 ]; then echo "[PASS] All source files <= 215 lines"; fi; exit $$err
+	if [ "$$err" -eq 0 ]; then echo "[PASS] All source and proof files <= 215 lines"; fi; exit $$err
 
 clean:
 	rm -rf $(BUILD_DIR) $(BIN_DIR)

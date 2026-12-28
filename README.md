@@ -28,7 +28,20 @@ sudo env "PATH=$PATH:/usr/local/cuda/bin" make ncu
 
 # Optional full 128^3, 100-step CPU/GPU hash audit
 ./bin/polygrid_bench --full-verify
+
+# Verify Core Lean 4 formal proof (requires lean >= 4.7; zero Mathlib)
+lean proofs/PolyGridProof.lean   # or: make proof
 ```
+
+## Formal Proof (Core Lean 4)
+
+[`proofs/PolyGridProof.lean`](proofs/PolyGridProof.lean) machine-checks the core PolyGrid guarantees in self-contained **Core Lean 4** (zero `import` statements, zero Mathlib, zero Classical axioms, zero `sorry`):
+- **Zero-hole pack/unpack bijection:** `unpackX (packU x) y z (parity x y z) = x`, `packU (unpackX u y z p) = u`, and `parity (unpackX u y z p) y z = p`.
+- **Bounds, injectivity & memory safety:** `idxPacked_lt`, `idxPacked_inj`, and `interior_um_up_bounds` prove every packed interior neighbor offset stays within `[0, nz * ny * hx)`.
+- **FCC-12 & Axial-6 parity invariants:** `fcc12_same_parity` ($d^2 = 2$ stays in same sublattice) and `axial6_flip_parity` ($d^2 = 1$ flips sublattice $p \leftrightarrow 1 - p$).
+- **4th-order rotational isotropy:** `poly19_rotational_isotropy` proves $\text{sym}_4(\text{poly19}, k) = 12 (k_x^2 + k_y^2 + k_z^2)^2$ depends only on $|k|^2$, whereas `cart7_anisotropy` witnesses $(3,0,0)$ vs. $(2,2,1)$ having equal $|k|^2 = 9$ and unequal 4th-order symbols (`162` vs. `66`).
+
+Verify locally with `lean proofs/PolyGridProof.lean` (or `make proof`), or paste the file directly into [live.lean-lang.org](https://live.lean-lang.org/).
 
 ---
 
@@ -111,6 +124,8 @@ polygrid-wave/
 ├── docs/
 │   ├── POLYGRID_SPEC.md     # Formal coordinate, stencil, and determinism specification
 │   └── PROJECT_BRIEF.md     # Architecture brief & roadmap
+├── proofs/
+│   └── PolyGridProof.lean   # Self-contained Core Lean 4 formal proof (<= 215 lines)
 ├── Makefile
 ├── LICENSE                  # Apache-2.0
 └── NOTICE
