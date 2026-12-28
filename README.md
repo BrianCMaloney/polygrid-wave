@@ -1,5 +1,7 @@
 # PolyGrid (`polygrid-wave`)
 
+[![Verify Proof & CPU Tests](https://github.com/BrianCMaloney/polygrid-wave/actions/workflows/verify.yml/badge.svg)](https://github.com/BrianCMaloney/polygrid-wave/actions/workflows/verify.yml)
+
 Zero-dependency C++17 / CUDA benchmark comparing **Cubic Grids vs. PolyGrid** (zero-hole alternating-parity FCC / dual-parity lattices) on the 3D isotropic scalar acoustic wave equation ($\partial_{tt}u = c^2 \nabla^2 u$).
 
 - **Zero-hole, zero-hash-table parity packing:** Maps 3D integer coordinates $(x,y,z)$ into contiguous `[nz][ny][nx/2]` even (`E`) and odd (`O`) arrays with warp-uniform addressing and unit-stride coalesced GPU loads.
@@ -111,6 +113,9 @@ PolyGrid earns its keep in **3D isotropic volumetric simulation** (when half-den
 
 ```text
 polygrid-wave/
+├── .github/
+│   └── workflows/
+│       └── verify.yml       # CI: Core Lean 4 proof check, linecount, C++17 CPU tests
 ├── include/
 │   ├── polygrid_types.hpp   # Phase 1 Q24 fixed-point types, symmetric rounding, FNV-1a
 │   ├── polygrid_index.hpp   # Zero-hole bijection & raw FCC-13 / Poly-19 integer stencils

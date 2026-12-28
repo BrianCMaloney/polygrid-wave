@@ -1,0 +1,92 @@
+name: Verify Proof & CPU Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lean-proof:
+    name: Core Lean 4 Formal Proof
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan and Lean 4 stable
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --no-modify-path --default-toolchain stable
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Check no sorry or axiom declarations
+        run: |
+          lean --version
+          if sed 's/--.*$//' proofs/PolyGridProof.lean | grep -nE '\b(sorry|admit|axiom)\b'; then
+            echo "FAIL: forbidden sorry/admit/axiom found in proofs/PolyGridProof.lean"
+            exit 1
+          fi
+
+      - name: Compile proofs/PolyGridProof.lean
+        run: lean proofs/PolyGridProof.lean
+
+      - name: Verify #print axioms excludes sorryAx and Classical.choice
+        run: |
+          set -o pipefail
+          cp proofs/PolyGridProof.lean /tmp/check_axioms.lean
+          cat <<'EOF' >> /tmp/check_axioms.lean
+
+          #print axioms PolyGridProof.unpack_pack
+          #print axioms PolyGridProof.pack_unpack_u
+          #print axioms PolyGridProof.pack_unpack_p
+          #print axioms PolyGridProof.linear_unique
+          #print axioms PolyGridProof.packU_lt
+          #print axioms PolyGridProof.unpackX_lt
+          #print axioms PolyGridProof.idxPacked_lt
+          #print axioms PolyGridProof.idxPacked_inj
+          #print axioms PolyGridProof.interior_um_up_bounds
+          #print axioms PolyGridProof.fcc12_card
+          #print axioms PolyGridProof.axial6_card
+          #print axioms PolyGridProof.fcc12_offsets_props
+          #print axioms PolyGridProof.axial6_offsets_props
+          #print axioms PolyGridProof.fcc12_same_parity
+          #print axioms PolyGridProof.axial6_flip_parity
+          #print axioms PolyGridProof.poly19_sym2_exact
+          #print axioms PolyGridProof.poly19_sym4_exact
+          #print axioms PolyGridProof.poly19_rotational_isotropy
+          #print axioms PolyGridProof.cart7_sym2_exact
+          #print axioms PolyGridProof.cart7_sym4_exact
+          #print axioms PolyGridProof.cart7_anisotropy
+          EOF
+          lean /tmp/check_axioms.lean 2>&1 | tee /tmp/axioms.out
+          grep -q 'PolyGridProof.poly19_rotational_isotropy' /tmp/axioms.out
+          if grep -nE 'sorryAx|Classical\.choice' /tmp/axioms.out; then
+            echo "FAIL: forbidden axiom detected by #print axioms"
+            exit 1
+          fi
+
+  linecount-and-cpu-tests:
+    name: Linecount & C++17 CPU Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify <= 215 line discipline
+        run: |
+          make linecount
+          c=$(wc -l < .github/workflows/verify.yml)
+          test "$c" -le 215
+          echo "[PASS] .github/workflows/verify.yml has $c lines (<= 215)"
+
+      - name: Build and run Phase-1 CPU tests (no CUDA)
+        run: |
+          mkdir -p bin build
+          g++ -O2 -std=c++17 -Wall -Wextra -Iinclude src/test_determinism.cpp -o bin/test_determinism
+          ./bin/test_determinism
+          g++ -O2 -std=c++17 -Wall -Wextra -Iinclude -c src/cpu_reference.cpp -o build/cpu_reference.o
